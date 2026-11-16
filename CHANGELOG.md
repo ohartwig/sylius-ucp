@@ -1,3 +1,9 @@
+## [1.2.3](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-ucp/compare/v1.2.2...v1.2.3) (2026-11-16)
+
+### :bug: Fixes
+
+* **negotiation:** fetch the platform profile through a proxy when one is set ([a777c3c](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-ucp/commit/a777c3cf05b3cd409cfa132a84e3dccd5e8e7a5f))
+
 ## [1.2.2](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-ucp/compare/v1.2.1...v1.2.2) (2026-11-06)
 
 ### :bug: Fixes
