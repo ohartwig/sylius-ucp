@@ -54,6 +54,27 @@ final class PlatformProfileFetcherTest extends TestCase
         self::assertContains('Accept: application/json', $options['headers']);
     }
 
+    public function testThroughAProxyTheFetchIsNotPinnedAndNoHostIsExempt(): void
+    {
+        $fetcher = Platform::fetcher($this->client([$this->profileResponse()]), proxy: 'http://egress-proxy:3129');
+
+        self::assertInstanceOf(PlatformProfile::class, $fetcher->fetch(Platform::PROFILE_URL));
+        [, , $options] = $this->requests[0];
+        self::assertSame('http://egress-proxy:3129', $options['proxy']);
+        self::assertSame('', $options['no_proxy']);
+        self::assertArrayNotHasKey('resolve', $options);
+        self::assertSame(0, $options['max_redirects']);
+    }
+
+    public function testThroughAProxyAPrivateAddressIsStillRefusedWithoutAnyRequest(): void
+    {
+        $client = $this->client([$this->profileResponse()]);
+        $fetcher = Platform::fetcher($client, Platform::resolver(['93.184.215.14', '10.0.0.5']), proxy: 'http://egress-proxy:3129');
+
+        self::assertSame(400, $this->error($fetcher->fetch(Platform::PROFILE_URL))->status);
+        self::assertSame(0, $client->getRequestsCount());
+    }
+
     public function testAFetchedProfileIsCached(): void
     {
         $client = $this->client([$this->profileResponse()]);
@@ -84,7 +105,7 @@ final class PlatformProfileFetcherTest extends TestCase
         $cache = new ArrayAdapter();
         $cache->save($cache->getItem('koh_ucp.platform_profile.'.hash('xxh128', Platform::PROFILE_URL))->set('garbage'));
         $client = $this->client([$this->profileResponse()]);
-        $fetcher = new PlatformProfileFetcher(Platform::resolver(['93.184.215.14']), $cache, $this->budget(5), $client);
+        $fetcher = new PlatformProfileFetcher(Platform::resolver(['93.184.215.14']), $cache, $this->budget(5), $client, null);
 
         self::assertInstanceOf(PlatformProfile::class, $fetcher->fetch(Platform::PROFILE_URL));
         self::assertSame(1, $client->getRequestsCount());

@@ -23,12 +23,16 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  *
  * - https only, no userinfo, no redirects followed;
  * - every address the host resolves to must be public — a name with one
- *   private record among public ones is refused outright — and the connection
- *   is pinned to the address that was checked (the client's `resolve` option),
- *   so a second DNS answer cannot swap in an internal one between check and
- *   connect;
- * - no proxy, not even one from the environment, so the check applies to the
- *   address that is really dialled;
+ *   private record among public ones is refused outright;
+ * - connecting directly, the connection is pinned to the address that was
+ *   checked (the client's `resolve` option), so a second DNS answer cannot
+ *   swap in an internal one between check and connect, and no proxy from the
+ *   environment is used behind the check's back;
+ * - through a proxy (FetchProxy: KOH_UCP_PROXY, else HTTPS_PROXY) the pin
+ *   cannot stay: the proxy resolves the name and connects, so keeping
+ *   internal destinations out at connect time is its job there. The address
+ *   check above still runs first, and NO_PROXY is ignored, so that no host
+ *   can step around the proxy and lose both;
  * - two seconds to connect, four in total, and the transfer is aborted past
  *   256 KiB (the spec asks for no less than 128 KiB);
  * - profiles are cached for five minutes (the spec's floor is 60 seconds) and
@@ -60,13 +64,21 @@ final class PlatformProfileFetcher
 
     private readonly HttpClientInterface $client;
 
+    private readonly ?string $proxy;
+
+    /**
+     * @param string|false|null $proxy the proxy URL, null for a direct
+     *                                 connection, false to read the environment
+     */
     public function __construct(
         private readonly HostResolver $resolver,
         private readonly CacheItemPoolInterface $cache,
         private readonly RateLimiterFactory $budget,
         ?HttpClientInterface $client = null,
+        string|false|null $proxy = false,
     ) {
         $this->client = $client ?? HttpClient::create();
+        $this->proxy = false === $proxy ? FetchProxy::fromEnvironment() : FetchProxy::from($proxy, 'The proxy');
     }
 
     public function fetch(string $url): PlatformProfile|ProfileFetchError
@@ -156,13 +168,20 @@ final class PlatformProfileFetcher
             'max_redirects' => 0,
             'timeout' => self::CONNECT_TIMEOUT,
             'max_duration' => self::TOTAL_TIMEOUT,
-            // Connect to the address that was checked, nothing else.
-            'resolve' => [$host => $address],
-            // `*` exempts every host from every proxy, the environment's included.
-            'no_proxy' => '*',
             'headers' => ['Accept' => 'application/json'],
             'buffer' => false,
         ];
+        if (null !== $this->proxy) {
+            // The proxy resolves and connects; an empty no_proxy keeps the
+            // environment's NO_PROXY from exempting a host.
+            $options['proxy'] = $this->proxy;
+            $options['no_proxy'] = '';
+        } else {
+            // Connect to the address that was checked, nothing else.
+            $options['resolve'] = [$host => $address];
+            // `*` exempts every host from every proxy, the environment's included.
+            $options['no_proxy'] = '*';
+        }
         if (self::supportsConnectTimeout()) {
             $options['max_connect_duration'] = self::CONNECT_TIMEOUT;
         }
