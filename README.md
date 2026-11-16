@@ -112,9 +112,13 @@ ignored.
 
 The URL comes from an anonymous caller, so the fetch is fenced: https only,
 no redirects, every resolved address must be public (RFC 6890 ranges,
-including 100.64/10, 169.254/16, NAT64 and IPv4-mapped IPv6) and the
-connection is pinned to the checked address; no proxy; 2 s to connect, 4 s in
-total; the body is cut at 256 KiB. Profiles are cached in `cache.app` for five
+including 100.64/10, 169.254/16, NAT64 and IPv4-mapped IPv6); 2 s to connect,
+4 s in total; the body is cut at 256 KiB. Connecting directly, the connection
+is pinned to the checked address. If `KOH_UCP_PROXY` or, failing that,
+`HTTPS_PROXY` is set, the fetch goes through that proxy instead and ignores
+`NO_PROXY`; the pin cannot apply there, so the proxy has to refuse internal
+destinations itself. The own setting is for an egress proxy that admits only
+listed hosts and gives this fetch a port of its own. Profiles are cached in `cache.app` for five
 minutes and failures for one; at most 20 uncached fetches a minute across all
 workers (rate limiter on `cache.app`). Nothing is kept in service state, so
 FrankenPHP's worker mode needs no reset.

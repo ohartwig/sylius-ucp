@@ -76,13 +76,14 @@ final class Platform
         return new Negotiator(self::fetcher(new MockHttpClient(new MockResponse(json_encode($profile ?? self::profile(), \JSON_THROW_ON_ERROR)))));
     }
 
-    public static function fetcher(MockHttpClient $client, ?HostResolver $resolver = null, int $budget = 20): PlatformProfileFetcher
+    public static function fetcher(MockHttpClient $client, ?HostResolver $resolver = null, int $budget = 20, ?string $proxy = null): PlatformProfileFetcher
     {
         return new PlatformProfileFetcher(
             $resolver ?? self::resolver(['93.184.215.14']),
             new ArrayAdapter(),
             new RateLimiterFactory(['id' => 'test', 'policy' => 'fixed_window', 'limit' => $budget, 'interval' => '1 minute'], new InMemoryStorage()),
             $client,
+            $proxy,
         );
     }
 
