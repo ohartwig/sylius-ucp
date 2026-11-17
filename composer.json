@@ -1,6 +1,7 @@
 {
     "name": "koh/sylius-ucp",
     "description": "Universal Commerce Protocol (UCP) adapter for Sylius (Google/Shopify agentic-commerce standard).",
+    "homepage": "https://ole-hartwig.eu/open-source/sylius-ucp",
     "type": "sylius-bundle",
     "license": "MIT",
     "authors": [
