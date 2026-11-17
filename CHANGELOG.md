@@ -1,3 +1,9 @@
+## [1.2.4](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-ucp/compare/v1.2.3...v1.2.4) (2026-11-17)
+
+### :bug: Fixes
+
+* **composer:** point homepage at the package page ([f8a58d7](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-ucp/commit/f8a58d784a2683460817db30a7c2453b22efd032))
+
 ## [1.2.3](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-ucp/compare/v1.2.2...v1.2.3) (2026-11-16)
 
 ### :bug: Fixes
