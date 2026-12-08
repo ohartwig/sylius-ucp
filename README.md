@@ -69,6 +69,7 @@ firewall.
 # config/packages/koh_sylius_ucp.yaml
 koh_sylius_ucp:
     age_restriction: 18                 # shop-wide minimum age; default null
+    mcp_endpoint: null                  # MCP server hosting the catalog tools; default null (REST only)
     permalink:
         enabled: true                   # serve /ucp/buy and declare the permalink
         cart_route: sylius_shop_cart_summary
@@ -151,6 +152,33 @@ FrankenPHP's worker mode needs no reset.
 Invalid requests answer `400` with the UCP error response
 (`ucp.status: "error"`, `invalid_request`, `path` naming the member).
 Responses are `Cache-Control: no-store`.
+
+Every response shape validates against the UCP 2026-08-25 JSON schemas
+(`catalog_search.json`, `catalog_lookup.json`, `error_response.json`,
+`profile.json#/$defs/business_schema`). Optional members the mapper does not
+fill yet: `media`, `list_price`/`list_price_range`, `barcodes`, `rating`,
+`tags`, variant `url`, `unit_price`/`quantity_unit`.
+
+### MCP binding
+
+`Koh\SyliusUcp\Mcp\CatalogMcpTools` is the catalog MCP binding
+([shopping/catalog/mcp](https://ucp.dev/2026-08-25/specification/shopping/catalog/mcp))
+without an MCP server: `search_catalog`, `lookup_catalog` and `get_product`,
+each taking `{meta: {"ucp-agent": {profile}}, catalog: {…}}` and returning the
+REST response body as `structuredContent`. It runs the REST handlers, so
+negotiation, bounds and messages are the same. Business outcomes
+(`not_found`, `capabilities_incompatible`) are results; transport failures
+throw `UcpMcpError` with the JSON-RPC code of the spec's error table
+(`-32001` negotiation, `-32602` invalid params / batch too large, `-32000`
+with `data.retry_after` when the discovery budget is spent).
+
+The MCP server hosting the tools registers them from
+`CatalogMcpTools::definitions()`, calls `call()` and maps `UcpMcpError` to the
+JSON-RPC error. The tools must be callable without credentials, like the REST
+routes, and their result must reach the client unaltered. Only once such a
+server answers, set `mcp_endpoint` (an `https://` URL or a channel path): the
+profile then declares it as a second `dev.ucp.shopping` service with
+`transport: mcp`.
 
 ## Permalink
 
