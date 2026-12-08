@@ -134,6 +134,39 @@ final class UcpProfileControllerTest extends TestCase
         self::assertSame('https://ucp.dev/2026-09-01/schemas/shopping/catalog_search.json', $profile['capabilities']['dev.ucp.shopping.catalog.search'][0]['schema']);
     }
 
+    /** Catalog MCP binding, "Discovery": a second dev.ucp.shopping entry with transport mcp. */
+    public function testAConfiguredMcpEndpointIsDeclaredAsASecondTransport(): void
+    {
+        $profile = $this->profile(new UcpProfileController($this->factory(), new AgentJsonResponder(), mcpEndpoint: '/_mcp/ucp'));
+
+        $services = $profile['ucp']['services']['dev.ucp.shopping'];
+        self::assertCount(2, $services);
+        self::assertSame('rest', $services[0]['transport']);
+        self::assertSame([
+            'version' => '2026-08-25',
+            'spec' => 'https://ucp.dev/2026-08-25/specification/overview',
+            'transport' => 'mcp',
+            'endpoint' => 'https://shop.example.com/_mcp/ucp',
+            'schema' => 'https://ucp.dev/2026-08-25/services/shopping/mcp.openrpc.json',
+        ], $services[1]);
+        self::assertSame($services, $profile['services']['dev.ucp.shopping']);
+    }
+
+    public function testAnAbsoluteMcpEndpointIsKept(): void
+    {
+        $profile = $this->profile(new UcpProfileController($this->factory(), new AgentJsonResponder(), mcpEndpoint: 'https://mcp.example/ucp'));
+
+        self::assertSame('https://mcp.example/ucp', $profile['ucp']['services']['dev.ucp.shopping'][1]['endpoint']);
+    }
+
+    public function testWithoutAnMcpEndpointOnlyRestIsDeclared(): void
+    {
+        $profile = $this->profile();
+
+        self::assertCount(1, $profile['ucp']['services']['dev.ucp.shopping']);
+        self::assertSame('rest', $profile['ucp']['services']['dev.ucp.shopping'][0]['transport']);
+    }
+
     public function testProfileIsPubliclyCacheable(): void
     {
         $response = (new UcpProfileController($this->factory(), new AgentJsonResponder()))(new Request());

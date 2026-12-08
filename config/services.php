@@ -14,6 +14,7 @@ use Koh\SyliusUcp\Controller\CatalogSearchController;
 use Koh\SyliusUcp\Controller\OpenApiController;
 use Koh\SyliusUcp\Controller\PermalinkController;
 use Koh\SyliusUcp\Controller\UcpProfileController;
+use Koh\SyliusUcp\Mcp\CatalogMcpTools;
 use Koh\SyliusUcp\Negotiation\HostResolver;
 use Koh\SyliusUcp\Negotiation\Negotiator;
 use Koh\SyliusUcp\Negotiation\PlatformProfileFetcher;
@@ -100,10 +101,14 @@ return static function (ContainerConfigurator $container): void {
     $services->get(UcpProfileController::class)
         ->arg('$version', param('koh_sylius_ucp.version'))
         ->arg('$endpointBase', param('koh_sylius_ucp.endpoint_base'))
-        ->arg('$permalinkEnabled', param('koh_sylius_ucp.permalink.enabled'));
+        ->arg('$permalinkEnabled', param('koh_sylius_ucp.permalink.enabled'))
+        ->arg('$mcpEndpoint', param('koh_sylius_ucp.mcp_endpoint'));
     $services->get(OpenApiController::class)
         ->arg('$version', param('koh_sylius_ucp.version'))
         ->arg('$endpointBase', param('koh_sylius_ucp.endpoint_base'));
+
+    // For the MCP server that hosts the UCP catalog tools.
+    $services->get(CatalogMcpTools::class)->public();
 
     $services->get(UcpEndpointProvider::class)
         ->arg('$endpointBase', param('koh_sylius_ucp.endpoint_base'));

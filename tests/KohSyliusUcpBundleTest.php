@@ -18,9 +18,11 @@ use Koh\SyliusUcp\Controller\CatalogSearchController;
 use Koh\SyliusUcp\Controller\PermalinkController;
 use Koh\SyliusUcp\Controller\UcpProfileController;
 use Koh\SyliusUcp\KohSyliusUcpBundle;
+use Koh\SyliusUcp\Mcp\CatalogMcpTools;
 use Koh\SyliusUcp\Negotiation\Negotiator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Sylius\Bundle\OrderBundle\Factory\AddToCartCommandFactoryInterface;
 use Sylius\Component\Order\Context\CartContextInterface;
 use Sylius\Component\Order\Modifier\OrderItemQuantityModifierInterface;
@@ -50,6 +52,23 @@ final class KohSyliusUcpBundleTest extends TestCase
         self::assertSame('sylius_shop_homepage', $container->getParameter('koh_sylius_ucp.permalink.fallback_route'));
         self::assertSame(20, $container->getParameter('koh_sylius_ucp.profile_fetch_limit'));
         self::assertSame('1 minute', $container->getParameter('koh_sylius_ucp.profile_fetch_interval'));
+        // REST only until an MCP server hosts the catalog tools.
+        self::assertNull($container->getParameter('koh_sylius_ucp.mcp_endpoint'));
+    }
+
+    public function testAnMcpEndpointIsAnHttpsUrlOrAPath(): void
+    {
+        self::assertSame('/_mcp/ucp', $this->container(['mcp_endpoint' => '/_mcp/ucp'])->getParameter('koh_sylius_ucp.mcp_endpoint'));
+        self::assertSame('https://mcp.example/ucp', $this->container(['mcp_endpoint' => 'https://mcp.example/ucp'])->getParameter('koh_sylius_ucp.mcp_endpoint'));
+
+        foreach (['http://mcp.example/ucp', 'mcp', '/a b'] as $invalid) {
+            try {
+                $this->container(['mcp_endpoint' => $invalid]);
+                self::fail(\sprintf('Expected %s to be rejected.', $invalid));
+            } catch (InvalidConfigurationException $exception) {
+                self::assertStringContainsString('mcp_endpoint', $exception->getMessage());
+            }
+        }
     }
 
     public function testConfigurationAndPredefinedParameters(): void
@@ -69,7 +88,7 @@ final class KohSyliusUcpBundleTest extends TestCase
     public function testEveryServiceIsBuilt(): void
     {
         $container = $this->container(['age_restriction' => 18]);
-        foreach ([CatalogSearchController::class, CatalogLookupController::class, PermalinkController::class, UcpProfileController::class, Negotiator::class, AgeRestriction::class] as $id) {
+        foreach ([CatalogSearchController::class, CatalogLookupController::class, PermalinkController::class, UcpProfileController::class, Negotiator::class, AgeRestriction::class, CatalogMcpTools::class] as $id) {
             $container->getDefinition($id)->setPublic(true);
         }
         $container->compile();
@@ -80,6 +99,7 @@ final class KohSyliusUcpBundleTest extends TestCase
         self::assertInstanceOf(PermalinkController::class, $container->get(PermalinkController::class));
         self::assertInstanceOf(UcpProfileController::class, $container->get(UcpProfileController::class));
         self::assertInstanceOf(Negotiator::class, $container->get(Negotiator::class));
+        self::assertInstanceOf(CatalogMcpTools::class, $container->get(CatalogMcpTools::class));
         $age = $container->get(AgeRestriction::class);
         self::assertInstanceOf(AgeRestriction::class, $age);
         self::assertSame(18, $age->minimumAge);

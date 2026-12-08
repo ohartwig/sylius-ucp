@@ -18,6 +18,7 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
  *
  *     koh_sylius_ucp:
  *         age_restriction: 18        # shop-wide minimum age, or null
+ *         mcp_endpoint: null         # MCP server hosting the catalog tools, or null
  *         permalink:
  *             enabled: true
  *             cart_route: sylius_shop_cart_summary
@@ -36,6 +37,14 @@ final class KohSyliusUcpBundle extends AbstractBundle
                     ->defaultNull()
                     ->min(1)
                     ->info('Minimum age for every product (as koh_acp/koh_a2a age_restriction). Carried as an age_restricted disclosure on catalog responses.')
+                ->end()
+                ->scalarNode('mcp_endpoint')
+                    ->defaultNull()
+                    ->info('URL (https://…) or channel path of the MCP server hosting the UCP catalog tools (Koh\\SyliusUcp\\Mcp\\CatalogMcpTools). Declared in the profile as the MCP transport of dev.ucp.shopping. Null: REST only. Set it only once that server answers search_catalog, lookup_catalog and get_product without credentials.')
+                    ->validate()
+                        ->ifTrue(static fn (mixed $v): bool => null !== $v && (!\is_string($v) || 1 !== preg_match('{^(https://[^\s]+|/[^\s]*)\z}', $v)))
+                        ->thenInvalid('koh_sylius_ucp.mcp_endpoint must be an https:// URL or a path starting with /, got %s.')
+                    ->end()
                 ->end()
                 ->arrayNode('permalink')
                     ->addDefaultsIfNotSet()
@@ -66,6 +75,7 @@ final class KohSyliusUcpBundle extends AbstractBundle
             'koh_sylius_ucp.version' => '2026-08-25',
             'koh_sylius_ucp.endpoint_base' => '/ucp/v1',
             'koh_sylius_ucp.age_restriction' => \is_int($config['age_restriction'] ?? null) ? $config['age_restriction'] : null,
+            'koh_sylius_ucp.mcp_endpoint' => \is_string($config['mcp_endpoint'] ?? null) ? $config['mcp_endpoint'] : null,
             'koh_sylius_ucp.permalink.enabled' => (bool) ($permalink['enabled'] ?? true),
             'koh_sylius_ucp.permalink.cart_route' => (string) ($permalink['cart_route'] ?? 'sylius_shop_cart_summary'),
             'koh_sylius_ucp.permalink.fallback_route' => (string) ($permalink['fallback_route'] ?? 'sylius_shop_homepage'),

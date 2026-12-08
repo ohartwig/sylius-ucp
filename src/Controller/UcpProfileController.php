@@ -22,6 +22,10 @@ use Symfony\Component\Routing\Attribute\Route;
  *   dev.ucp.shopping.catalog.lookup   POST {endpoint}/catalog/lookup, /catalog/product
  *   dev.ucp.shopping.permalink        GET  /ucp/buy/{items}  (303 into the buyer's cart)
  *
+ * over REST, and — only when `koh_sylius_ucp.mcp_endpoint` names the MCP
+ * server that hosts Mcp\CatalogMcpTools — over MCP as a second
+ * `dev.ucp.shopping` service entry.
+ *
  * There is no `dev.ucp.shopping.checkout`. A UCP checkout is a session the
  * platform completes with a payment instrument through a declared payment
  * handler; this shop sells age-restricted goods (JuSchG, TabakerzG) whose
@@ -52,6 +56,7 @@ final class UcpProfileController
         private readonly string $version = '2026-08-25',
         private readonly string $endpointBase = '/ucp/v1',
         private readonly bool $permalinkEnabled = true,
+        private readonly ?string $mcpEndpoint = null,
     ) {
     }
 
@@ -71,6 +76,18 @@ final class UcpProfileController
                 'schema' => $ucpDev.'/services/shopping/rest.openapi.json',
             ]],
         ];
+        // The MCP binding of the same catalog capabilities, once an MCP server
+        // hosts the tools of Mcp\CatalogMcpTools (catalog MCP binding,
+        // "Discovery"). Absolute URLs pass through; a path is on the channel.
+        if (null !== $this->mcpEndpoint && '' !== $this->mcpEndpoint) {
+            $services['dev.ucp.shopping'][] = [
+                'version' => $this->version,
+                'spec' => $ucpDev.'/specification/overview',
+                'transport' => 'mcp',
+                'endpoint' => str_starts_with($this->mcpEndpoint, 'https://') ? $this->mcpEndpoint : $context->url($this->mcpEndpoint),
+                'schema' => $ucpDev.'/services/shopping/mcp.openrpc.json',
+            ];
+        }
 
         $capabilities = [
             CatalogSearchController::CAPABILITY => [[
