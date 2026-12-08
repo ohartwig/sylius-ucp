@@ -1,3 +1,9 @@
+## [1.3.0](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-ucp/compare/v1.2.4...v1.3.0) (2026-12-08)
+
+### :sparkles: Features
+
+* add the UCP catalog MCP binding tools ([f07c5e5](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-ucp/commit/f07c5e5c1c1f8ec01a24ddae63ab6b084cdff5fa))
+
 ## [1.2.4](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-ucp/compare/v1.2.3...v1.2.4) (2026-11-17)
 
 ### :bug: Fixes
